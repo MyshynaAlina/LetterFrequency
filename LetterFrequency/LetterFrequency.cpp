@@ -5,12 +5,15 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <sstream>
 
 #define NOMINMAX
 #include <Windows.h>
 
 using namespace std;
 const int LETTER_COUNT = 33;
+const string letters = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя";
+const string bigLetters = "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ";
 
 vector<int> scaleColumns(const vector<int>& values, int maxLength)
 {
@@ -52,7 +55,7 @@ vector<int> scaleColumns(const vector<int>& values, int maxLength)
     return result;
 }
 
-void printDiagram(string letters, int count[], int threshold)
+void printDiagram(string letters, int count[], int threshold, ostream& out)
 {
     int selectedCount = 0;
     vector<int> selectedValues;
@@ -69,7 +72,7 @@ void printDiagram(string letters, int count[], int threshold)
 
     if (selectedCount == 0)
     {
-        cout << "Немає літер із заданою частотою." << endl;
+        out << "Немає літер із заданою частотою." << endl;
         return;
     }
 
@@ -115,48 +118,39 @@ void printDiagram(string letters, int count[], int threshold)
     diagram.PlotBars(bars);
     diagram.DrawBarLabels(askiplot::Offset(0, 1));
 
-    cout << diagram.Serialize() << endl;
+    out << diagram.Serialize() << endl;
 
-    cout << "Кількість входжень:" << endl;
+    out << "Кількість входжень:" << endl;
 
     int printed = 0;
     for (int i = 0; i < LETTER_COUNT; i++) {
         if (count[i] >= threshold) {
             printed++;
-            cout << printed << " - " << letters[i] << ": " << count[i] << "\t";
+            out << printed << " - " << letters[i] << ": " << count[i] << "\t";
 
             if (printed % 6 == 0) {
-                cout << endl;
+                out << endl;
             }
         }
     }
     if (printed % 6 != 0) {
-        cout << endl;
+        out << endl;
     }
 }
-
-int main()
+string process(const string& data)
 {
-    SetConsoleCP(1251);
-    SetConsoleOutputCP(1251);
-
+    istringstream in(data);
+    ostringstream out;
     string text;
-    string letters = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя";
-    string bigLetters = "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ";
-
+    getline(in, text);
     int count[LETTER_COUNT] = { 0 };
     bool hasLetters = false;
 
-    cout << "Введіть текст для аналізу: ";
-    getline(cin, text);
-
     if (text.empty())
     {
-        cout << "Помилка: немає тексту." << endl;
-        return 0;
+        return "Помилка: немає тексту.";
     }
-
-    for (int i = 0; i < text.length(); i++) 
+    for (int i = 0; i < text.length(); i++)
     {
         for (int j = 0; j < LETTER_COUNT; j++)
         {
@@ -171,16 +165,12 @@ int main()
 
     if (hasLetters == false)
     {
-        cout << "Помилка: немає українських літер." << endl;
-        return 0;
+        return "Помилка: немає українських літер.";
     }
-
     string input;
     int threshold = 0;
     bool valid = true;
-
-    cout << "Введіть порогове значення: ";
-    cin >> input;
+    in >> input;
 
     for (int i = 0; i < input.length(); i++)
     {
@@ -205,12 +195,34 @@ int main()
 
     if (!valid || threshold < 1)
     {
-        cout << "Помилка: введіть додатне ціле число." << endl;
-        return 0;
+        return "Помилка: введіть додатне ціле число.";
     }
 
-    cout << endl;
-    printDiagram(letters, count, threshold);
+    printDiagram(letters, count, threshold, out);
+
+    return out.str();
+}
+
+int main()
+{
+    SetConsoleCP(1251);
+    SetConsoleOutputCP(1251);
+
+    string text;
+    string input;  
+
+    cout << "Введіть текст для аналізу: ";
+    getline(cin, text);
+
+    // Запит порогового значення лише за наявності українських літер
+    if (text.find_first_of(letters + bigLetters) != string::npos)
+    {
+        cout << "Введіть порогове значення: ";
+        cin >> input;
+        cout << endl;
+    }
+
+    cout << process(text + "\n" + input) << endl;
 
     return 0;
 }
