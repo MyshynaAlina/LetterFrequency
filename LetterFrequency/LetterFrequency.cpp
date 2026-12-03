@@ -6,6 +6,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <sstream>
+#include <fstream>
 
 #define NOMINMAX
 #include <Windows.h>
@@ -93,7 +94,7 @@ void printDiagram(string letters, int count[], int threshold, ostream& out)
             int nextColumn = (barIndex + 1) * plotWidth / selectedCount;
             int slotWidth = nextColumn - column;
 
-            int barWidth = slotWidth / 4;
+            int barWidth = plotWidth / selectedCount / 4;
             if (barWidth < 1) {
                 barWidth = 1;
             }
@@ -304,20 +305,116 @@ int main(int argc, char* argv[])
         return runTests();
 
     string text;
-    string input;  
+    string input;
+    string path;
+    string choice;
 
-    cout << "Введіть текст для аналізу: ";
-    getline(cin, text);
+    bool interactive = !(argc > 1 && string(argv[1]) == "--file");
 
-    // Запит порогового значення лише за наявності українських літер
+    if (interactive)
+    {
+        cout << "Частотний аналіз українських літер" << endl;
+        cout << endl;
+        cout << "Оберіть спосіб введення тексту:" << endl;
+        cout << "1. Введення з клавіатури" << endl;
+        cout << "2. Зчитування з файлу" << endl;
+        cout << "0. Вихід" << endl;
+        cout << endl;
+        cout << "Ваш вибір: ";
+        getline(cin, choice);
+
+        if (choice == "0")
+            return 0;
+
+        if (choice != "1" && choice != "2")
+        {
+            cout << "Помилка: неправильний вибір." << endl;
+            cout << "Натисніть Enter для виходу.";
+            cin.get();
+            return 0;
+        }
+    }
+    else
+    {
+        choice = "2";
+    }
+
+    // Введення тексту з клавіатури
+    if (choice == "1")
+    {
+        cout << "Введіть текст для аналізу: ";
+        getline(cin, text);
+    }
+
+    // Зчитування тексту з файлу
+    if (choice == "2")
+    {
+        if (interactive)
+        {
+            cout << "Введіть шлях до файлу: ";
+            getline(cin, path);
+
+            // Видалення лапок зі шляху до файлу
+            if (path.size() >= 2 && path.front() == '"' && path.back() == '"')
+            {
+                path = path.substr(1, path.size() - 2);
+            }
+        }
+        else
+        {
+            if (argc < 3)
+            {
+                cout << "Помилка: не вказано шлях до файлу." << endl;
+                return 0;
+            }
+
+            path = argv[2];
+        }
+
+        ifstream file(path);
+
+        if (!file.is_open())
+        {
+            cout << "Помилка: не вдалося відкрити файл." << endl;
+
+            if (interactive)
+            {
+                cout << "Натисніть Enter для виходу.";
+                cin.get();
+            }
+
+            return 0;
+        }
+
+        string line;
+
+        while (getline(file, line))
+        {
+            if (!text.empty())
+                text += " ";
+
+            text += line;
+        }
+
+        file.close();
+    }
+
+    // Запит порогового значення
     if (text.find_first_of(letters + bigLetters) != string::npos)
     {
         cout << "Введіть порогове значення: ";
-        cin >> input;
+        getline(cin, input);
         cout << endl;
     }
 
     cout << process(text + "\n" + input) << endl;
+
+    // Очікування перед закриттям консолі
+    if (interactive)
+    {
+        cout << "Натисніть Enter для виходу.";
+        cin.get();
+    }
 
     return 0;
 }
