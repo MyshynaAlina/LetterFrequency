@@ -203,10 +203,105 @@ string process(const string& data)
     return out.str();
 }
 
-int main()
+string summarizeResult(const string& result)
+{
+    string heading = "Кількість входжень:";
+    size_t pos = result.find(heading);
+
+    // Якщо програма повернула повідомлення про помилку
+    if (pos == string::npos)
+        return result;
+
+    vector<int> heights(80, 0);
+    istringstream diagram(result.substr(0, pos));
+    string line;
+
+    // Підрахунок символів стовпчиків діаграми
+    while (getline(diagram, line))
+    {
+        for (int i = 0; i < line.length() && i < 80; i++)
+        {
+            if (line[i] == '#')
+                heights[i]++;
+        }
+    }
+
+    ostringstream out;
+    istringstream frequencies(result.substr(pos + heading.length()));
+
+    int number, frequency;
+    char dash, letter, colon;
+
+    out << "Частоти:";
+
+    while (frequencies >> number >> dash >> letter >> colon >> frequency)
+    {
+        out << " " << letter << "-" << frequency;
+    }
+
+    out << "; Висоти:";
+
+    for (int i = 0; i < heights.size(); i++)
+    {
+        if (heights[i] > 0 && (i == 0 || heights[i - 1] == 0))
+            out << " " << heights[i];
+    }
+
+    return out.str();
+}
+
+struct TestCase
+{
+    string input;      // що подаємо на вхід
+    string expected;   // що очікуємо на виході
+};
+
+int runTests()
+{
+    vector<TestCase> cases = {
+        { "", "Помилка: немає тексту." },
+
+        { "а\n1", "Частоти: а-1; Висоти: 50" },
+
+        { "123 456 !?\n1", "Помилка: немає українських літер." },
+
+        { "Скоро настане зима\n1",
+              "Частоти: а-3 е-1 з-1 и-1 к-1 м-1 н-2 о-2 р-1 с-2 т-1; "
+              "Висоти: 50 17 17 17 17 17 33 33 17 33 17" },
+
+        { "АаБб\n1", "Частоти: а-2 б-2; Висоти: 50 50" },
+
+        { "   \n1", "Помилка: немає українських літер." }
+    };
+
+    int passed = 0;
+
+    for (const TestCase& c : cases)
+    {
+        string actual = summarizeResult(process(c.input));
+        bool ok = (actual == c.expected);
+
+        if (ok) passed++;
+
+        cout << (ok ? "ЗБІГ    " : "ПОМИЛКА ")
+            << "вхід «" << c.input
+            << "» очікується «" << c.expected
+            << "» фактично «" << actual << "»" << endl;
+    }
+
+    cout << "Пройшло " << passed << " з " << cases.size()
+        << endl;
+
+    return static_cast<int>(cases.size()) - passed;
+}
+
+int main(int argc, char* argv[])
 {
     SetConsoleCP(1251);
     SetConsoleOutputCP(1251);
+
+    if (argc > 1 && string(argv[1]) == "--test")
+        return runTests();
 
     string text;
     string input;  
